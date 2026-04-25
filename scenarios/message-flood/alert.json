@@ -1,0 +1,26 @@
+{
+  "title": "[FIRING:1] Sensor publish rate anomalous (flood)",
+  "alert_name": "Sensor publish rate anomalous (flood)",
+  "pipeline_name": "radar-sensor",
+  "service": "radar-sensor",
+  "severity": "critical",
+  "alert_source": "grafana",
+  "state": "alerting",
+  "externalURL": "http://grafana:3000",
+  "commonLabels": {
+    "alertname": "Sensor publish rate anomalous (flood)",
+    "severity": "critical",
+    "instance": "radar-sensor:9101",
+    "job": "cms-services",
+    "pipeline_name": "radar-sensor",
+    "grafana_folder": "CMS",
+    "system": "cms"
+  },
+  "commonAnnotations": {
+    "summary": "Sensor publishing at flood rate (>100 msg/s vs. configured 10 Hz)",
+    "scenario": "message-flood",
+    "pipeline_name": "radar-sensor",
+    "source_url": "http://grafana:3000/alerting"
+  },
+  "context": "Combat Management System lab. The CMS sensors operate at fixed cadence: radar-sensor 10 Hz, esm-sensor 5 Hz, eo-sensor 2 Hz. Combined steady-state inflow into track-fusion is ~45 msg/s. The flood alert fires when any single sensor's per-second rate exceeds 100. When a sensor floods the bus, fusion's queue depth (cms_fusion_queue_depth) climbs and processing latency degrades; other sensors remain at baseline. Loki logs are labelled by service_name."
+}

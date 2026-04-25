@@ -1,0 +1,6 @@
+[message-flood] restoring canonical radar-sensor...
+ Container radar-sensor  Creating
+ Container radar-sensor  Created
+ Container radar-sensor  Starting
+ Container radar-sensor  Started
+[message-flood] sensor back at 10 Hz

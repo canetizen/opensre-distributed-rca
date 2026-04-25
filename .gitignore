@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual envs
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Local data
+.ollama/
+.env.local
+
+# Workflow / planning docs (kept locally, not shared)
+CLAUDE.md
+SKILL.md
+
+# OS
+.DS_Store
+Thumbs.db

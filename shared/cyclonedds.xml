@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  CycloneDDS configuration for opensre-distributed-rca.
+
+  Tuned for a containerised single-host deployment: peer discovery uses
+  multicast on the bridge network. Tracing/logging is verbose enough to
+  surface QoS-related failures (the dds-qos-mismatch scenario depends on
+  Cyclone's discovery/QoS-mismatch logs being captured).
+
+  Created by: Mustafa Can Caliskan
+  Date: 2026-04-25
+-->
+<CycloneDDS xmlns="https://cdds.io/config"
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:schemaLocation="https://cdds.io/config https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/etc/cyclonedds.xsd">
+    <Domain Id="any">
+        <General>
+            <Interfaces>
+                <NetworkInterface autodetermine="true" />
+            </Interfaces>
+            <AllowMulticast>spdp</AllowMulticast>
+            <MaxMessageSize>65500B</MaxMessageSize>
+        </General>
+
+        <Discovery>
+            <ParticipantIndex>auto</ParticipantIndex>
+            <Tag>opensre-distributed-rca</Tag>
+        </Discovery>
+
+        <Internal>
+            <Watermarks>
+                <WhcHigh>500kB</WhcHigh>
+            </Watermarks>
+        </Internal>
+
+        <Tracing>
+            <Verbosity>warning</Verbosity>
+            <OutputFile>stderr</OutputFile>
+        </Tracing>
+    </Domain>
+</CycloneDDS>

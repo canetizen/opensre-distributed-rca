@@ -1,0 +1,89 @@
+// Combat Management System - DDS message definitions (canonical reference).
+//
+// This IDL is the single source of truth for cross-language consumers. The
+// runtime Python implementation lives in shared_lib/messages.py as IdlStruct
+// dataclasses; both must stay in sync. Any change here must be reflected
+// in messages.py in the same commit.
+//
+// Created by: Mustafa Can Caliskan
+// Date: 2026-04-25
+
+module cms {
+
+    // W3C Trace Context propagated through every CMS message so the
+    // distributed trace can be reconstructed in Tempo.
+    struct TraceContext {
+        string  trace_id;        // 32 hex chars (128-bit)
+        string  span_id;         // 16 hex chars (64-bit)
+        octet   trace_flags;     // 0x01 = sampled
+    };
+
+    struct Position3D {
+        double  x;               // meters, ENU frame from origin
+        double  y;
+        double  z;               // altitude
+    };
+
+    struct Velocity3D {
+        double  vx;              // m/s
+        double  vy;
+        double  vz;
+    };
+
+    // Per-sensor detection of a target. Multiple sensors may report the same
+    // physical target with different track IDs; track-fusion correlates them.
+    struct SourceTrack {
+        string         track_id;          // sensor-local ID
+        string         sensor_id;         // RADAR-1, ESM-2, EO-3
+        string         sensor_type;       // RADAR | ESM | EO
+        long long      timestamp_ns;      // epoch nanoseconds
+        Position3D     position;
+        Velocity3D     velocity;
+        double         confidence;        // [0.0, 1.0]
+        string         classification;    // UNKNOWN | AIRCRAFT | MISSILE | SHIP
+        TraceContext   trace_context;
+    };
+
+    // Fused target produced by track-fusion from one or more SourceTracks.
+    struct TacticalTrack {
+        string                  tactical_track_id;
+        long long               timestamp_ns;
+        Position3D              position;
+        Velocity3D              velocity;
+        double                  confidence;
+        string                  classification;
+        sequence<string>        contributing_sensors;
+        sequence<string>        contributing_track_ids;
+        TraceContext            trace_context;
+    };
+
+    // Threat classification produced by threat-evaluator from TacticalTrack.
+    struct ThreatAssessment {
+        string         tactical_track_id;
+        long long      timestamp_ns;
+        string         threat_level;      // LOW | MEDIUM | HIGH | CRITICAL
+        string         threat_class;      // FRIENDLY | NEUTRAL | HOSTILE | UNKNOWN
+        double         priority_score;    // [0.0, 1.0]
+        string         rationale;
+        TraceContext   trace_context;
+    };
+
+    // Command center order to engage / monitor / disengage a track.
+    struct MissionOrder {
+        string         order_id;
+        string         tactical_track_id;
+        long long      timestamp_ns;
+        string         action;            // ENGAGE | MONITOR | DISENGAGE
+        string         effector_type;     // SAM | EW | NONE
+        TraceContext   trace_context;
+    };
+
+    // Effector report of engagement progress.
+    struct EngagementStatus {
+        string         order_id;
+        long long      timestamp_ns;
+        string         status;            // ACCEPTED | IN_FLIGHT | HIT | MISS | ABORTED
+        TraceContext   trace_context;
+    };
+
+};

@@ -1,0 +1,19 @@
+# Grafana dashboard provisioning. Picks up everything under the bind-mounted
+# /var/lib/grafana/dashboards directory so dashboards live in version control.
+#
+# Created by: Mustafa Can Caliskan
+# Date: 2026-04-25
+
+apiVersion: 1
+
+providers:
+  - name: cms-dashboards
+    orgId: 1
+    folder: CMS
+    type: file
+    disableDeletion: true
+    editable: true
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

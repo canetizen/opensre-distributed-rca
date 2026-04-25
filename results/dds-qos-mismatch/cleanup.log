@@ -1,0 +1,6 @@
+[dds-qos-mismatch] restoring canonical esm-sensor...
+ Container esm-sensor  Creating
+ Container esm-sensor  Created
+ Container esm-sensor  Starting
+ Container esm-sensor  Started
+[dds-qos-mismatch] esm restored under docker-compose with canonical QoS

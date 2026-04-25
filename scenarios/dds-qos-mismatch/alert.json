@@ -1,0 +1,26 @@
+{
+  "title": "[FIRING:1] Active tactical tracks dropped unexpectedly",
+  "alert_name": "Active tactical tracks dropped unexpectedly",
+  "pipeline_name": "track-fusion",
+  "service": "track-fusion",
+  "severity": "warning",
+  "alert_source": "grafana",
+  "state": "alerting",
+  "externalURL": "http://grafana:3000",
+  "commonLabels": {
+    "alertname": "Active tactical tracks dropped unexpectedly",
+    "severity": "warning",
+    "instance": "track-fusion:9104",
+    "job": "cms-services",
+    "pipeline_name": "track-fusion",
+    "grafana_folder": "CMS",
+    "system": "cms"
+  },
+  "commonAnnotations": {
+    "summary": "Active tactical tracks fewer than expected steady-state of 3",
+    "scenario": "dds-qos-mismatch",
+    "pipeline_name": "track-fusion",
+    "source_url": "http://grafana:3000/alerting"
+  },
+  "context": "Combat Management System lab over CycloneDDS. Three sensors (radar-sensor BEST_EFFORT publisher, esm-sensor BEST_EFFORT publisher, eo-sensor BEST_EFFORT publisher) write to SourceTrackTopic which track-fusion reads with BEST_EFFORT QoS. A QoS mismatch (e.g., a publisher restarted with RELIABLE writer while the consumer expects BEST_EFFORT) silently drops samples at the DDS layer; application metrics on the publisher side look healthy but the consumer never sees the data. Symptom: the contributing_sensors field in published TacticalTrack messages no longer contains all three sensors, so cms_fusion_active_tracks falls below the steady-state of 3. CycloneDDS prints INCOMPATIBLE_QOS warnings to container stderr but no application exception is raised. Loki captures the structured logs of every service via OTLP (label service_name)."
+}

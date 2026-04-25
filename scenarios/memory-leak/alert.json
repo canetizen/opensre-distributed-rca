@@ -1,0 +1,26 @@
+{
+  "title": "[FIRING:1] Fusion ingest queue is filling up",
+  "alert_name": "Fusion ingest queue is filling up",
+  "pipeline_name": "track-fusion",
+  "service": "track-fusion",
+  "severity": "warning",
+  "alert_source": "grafana",
+  "state": "alerting",
+  "externalURL": "http://grafana:3000",
+  "commonLabels": {
+    "alertname": "Fusion ingest queue is filling up",
+    "severity": "warning",
+    "instance": "track-fusion:9104",
+    "job": "cms-services",
+    "pipeline_name": "track-fusion",
+    "grafana_folder": "CMS",
+    "system": "cms"
+  },
+  "commonAnnotations": {
+    "summary": "Track-fusion ingest queue depth above safe threshold (memory pressure?)",
+    "scenario": "memory-leak",
+    "pipeline_name": "track-fusion",
+    "source_url": "http://grafana:3000/alerting"
+  },
+  "context": "Combat Management System lab. track-fusion correlates SourceTracks from radar/esm/eo sensors and publishes TacticalTrack. cms_fusion_queue_depth gauges the inbound queue size; it should stay near zero in steady state. When queue depth climbs without an upstream rate change, the consumer-side is the bottleneck. Possible causes: CPU starvation, memory leak with eviction stalls, or a slow downstream publisher. Sensors publish at fixed rates (radar 10 Hz, esm 5 Hz, eo 2 Hz). Loki logs are labelled by service_name."
+}

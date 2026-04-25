@@ -1,0 +1,63 @@
+  … Reading alert
+
+  Alert      Fusion ingest queue is filling up
+  Pipeline   track-fusion
+  Severity   warning
+
+  ● Reading alert  15.0s
+  … Loading integrations
+  ● Loading integrations  0ms  grafana, _all_grafana_instances
+  … Planning
+  ● Planning  30.2s  Grafana alerts, Grafana Loki, Grafana Mimir
+  … Gathering evidence
+  ● Gathering evidence  33ms  grafana:15 logs (0 errors)
+  … Diagnosing
+  ● Diagnosing  19.6s  confidence 100%
+  … Planning
+  ● Planning  25.8s  Grafana Tempo
+  … Gathering evidence
+  ● Gathering evidence  376ms  grafana:20 traces
+  … Diagnosing
+  ● Diagnosing  19.9s  confidence 97%
+  … Planning
+  ● Planning  25.0s  query grafana service names, SRE runbook, run diagnostic code
+  … Gathering evidence
+[WARNING] Action failed: run_diagnostic_code:FAILED(TypeError: run_diagnostic_code() missing 1 require)
+  ● Gathering evidence  12ms  grafana:8 services | Errors: run_diagnostic_code:FAILED(TypeError: run_diagnostic_code() missing 1 require)
+  … Diagnosing
+  ● Diagnosing  21.0s  confidence 47%
+  … Planning
+  ● Planning  28.0s  run diagnostic code
+  … Gathering evidence
+[WARNING] Action failed: run_diagnostic_code:FAILED(TypeError: run_diagnostic_code() missing 1 require)
+  ● Gathering evidence  1ms  No evidence collected | Errors: run_diagnostic_code:FAILED(TypeError: run_diagnostic_code() missing 1 require)
+  … Diagnosing
+  ● Diagnosing  18.8s  confidence 80%
+  … Planning
+  ● Planning  24.1s  run diagnostic code
+  … Gathering evidence
+[WARNING] Action failed: run_diagnostic_code:FAILED(TypeError: run_diagnostic_code() missing 1 require)
+  ● Gathering evidence  2ms  No evidence collected | Errors: run_diagnostic_code:FAILED(TypeError: run_diagnostic_code() missing 1 require)
+  … Diagnosing
+  ● Diagnosing  20.1s  confidence 75%
+
+Investigation complete
+
+Most likely, there is an imbalance in track contributions that leads to queue overflow
+`{"event":"service_starting","level":"info","metrics_port":9104,"otlp_endpoint":"http://otel-collector:4317","service":"track-fusion","timestamp":"2026-04-25T19:18:50.944811Z"}`
+
+## Findings
+• The track-fusion service registered new contributors (e.g., ESM-2, EO-3) without a corresponding decrease in existing contributors (RADAR-1). [E1 (http://grafana:3000/explore?left=%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22expr%22%3A%22%7Bservice_name%3D%22track-fusion%22%7D%22%7D%5D%7D)]
+• The frequency and pattern of track contributor changes may indicate an imbalance that causes the ingestion queue to fill up. [evidence needed: metric data on queue depth or latency]
+
+Provenance:
+• Grafana: instance=grafana:3000, service=track-fusion, pipeline=track-fusion
+
+
+Cited Evidence:
+- E1 — Grafana Loki Logs (http://grafana:3000/explore?left=%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22expr%22%3A%22%7Bservice_name%3D%22track-fusion%22%7D%22%7D%5D%7D) — track-fusion, 15 logs — provenance: instance=grafana:3000, service=track-fusion, pipeline=track-fusion — service_name="track-fusion"
+- Queries: Grafana Mimir (http://grafana:3000/explore), Grafana alerts (http://grafana:3000/alerting/list), Grafana Loki (http://grafana:3000/explore?left=%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22expr%22%3A%22%7Bservice_name%3D%22track-fusion%22%7D%22%7D%5D%7D) (15 logs), Grafana Tempo (http://grafana:3000/explore) (20 traces), get sre guidance, query grafana service names
+
+
+Timing: 248s
+

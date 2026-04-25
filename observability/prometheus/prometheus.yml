@@ -1,0 +1,24 @@
+# Prometheus configuration. Scrapes each CMS service's /metrics endpoint and
+# accepts remote-write from the OTel collector for OTel-exported metrics.
+#
+# Created by: Mustafa Can Caliskan
+# Date: 2026-04-25
+
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: cms-services
+    static_configs:
+      - targets:
+          - radar-sensor:9101
+          - esm-sensor:9102
+          - eo-sensor:9103
+          - track-fusion:9104
+          - threat-evaluator:9105
+          - command-center:9106
+          - effector-manager:9107
+          - tactical-display:9108
+        labels:
+          system: cms

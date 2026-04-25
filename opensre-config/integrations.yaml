@@ -1,0 +1,43 @@
+# OpenSRE integrations for the opensre-distributed-rca. Wires Grafana, Prometheus, Loki,
+# Tempo, and Ollama using the in-network service hostnames declared in
+# docker-compose.yml.
+#
+# Mounted into the OpenSRE container at /config/integrations.yaml. OpenSRE
+# typically reads it via `opensre onboard --config /config/integrations.yaml`
+# on first start.
+#
+# Created by: Mustafa Can Caliskan
+# Date: 2026-04-25
+
+llm:
+  provider: ollama
+  base_url: http://ollama:11434
+  model: llama3.1:8b
+
+integrations:
+  prometheus:
+    url: http://prometheus:9090
+    enabled: true
+
+  loki:
+    url: http://loki:3100
+    enabled: true
+
+  tempo:
+    url: http://tempo:3200
+    enabled: true
+
+  grafana:
+    url: http://grafana:3000
+    enabled: true
+    api_key: ""   # anonymous Admin is enabled; populate if you lock it down
+
+alerts:
+  webhook:
+    listen: 0.0.0.0:8000
+    path: /alerts/grafana
+
+investigation:
+  default_timerange_minutes: 15
+  attach_topologies:
+    - cms-services

@@ -1,0 +1,3 @@
+[sensor-down] stopping radar-sensor...
+radar-sensor
+[sensor-down] expect Grafana alert 'Sensor publish rate dropped to zero' within 30s

@@ -1,0 +1,297 @@
+# opensre-distributed-rca full stack: 8 CMS services + observability + OpenSRE.
+# All services share a single Docker network so DDS multicast works
+# (network_mode: bridge with multicast-friendly IGMP at the kernel level).
+#
+# Created by: Mustafa Can Caliskan
+# Date: 2026-04-25
+
+name: opensre-distributed-rca
+
+x-service-base: &service-base
+  build:
+    context: .
+    dockerfile: Dockerfile
+  restart: unless-stopped
+  environment: &service-env
+    CYCLONEDDS_URI: ${CYCLONEDDS_URI:-file:///app/shared/cyclonedds.xml}
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+    OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  networks:
+    - cms
+
+networks:
+  cms:
+    driver: bridge
+
+volumes:
+  prom-data:
+  loki-data:
+  tempo-data:
+  grafana-data:
+
+services:
+
+  # ============================================================
+  # Combat Management System services
+  # ============================================================
+
+  radar-sensor:
+    <<: *service-base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: radar_sensor
+    image: opensre-distributed-rca/radar-sensor
+    container_name: radar-sensor
+    environment:
+      <<: *service-env
+      SERVICE_NAME: radar-sensor
+      SENSOR_ID: RADAR-1
+      SENSOR_TYPE: RADAR
+      PUBLISH_RATE_HZ: "10"
+      METRICS_PORT: "9101"
+    ports:
+      - "19101:9101"
+
+  esm-sensor:
+    <<: *service-base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: esm_sensor
+    image: opensre-distributed-rca/esm-sensor
+    container_name: esm-sensor
+    environment:
+      <<: *service-env
+      SERVICE_NAME: esm-sensor
+      SENSOR_ID: ESM-2
+      SENSOR_TYPE: ESM
+      PUBLISH_RATE_HZ: "5"
+      METRICS_PORT: "9102"
+    ports:
+      - "19102:9102"
+
+  eo-sensor:
+    <<: *service-base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: eo_sensor
+    image: opensre-distributed-rca/eo-sensor
+    container_name: eo-sensor
+    environment:
+      <<: *service-env
+      SERVICE_NAME: eo-sensor
+      SENSOR_ID: EO-3
+      SENSOR_TYPE: EO
+      PUBLISH_RATE_HZ: "2"
+      METRICS_PORT: "9103"
+    ports:
+      - "19103:9103"
+
+  track-fusion:
+    <<: *service-base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: track_fusion
+    image: opensre-distributed-rca/track-fusion
+    container_name: track-fusion
+    environment:
+      <<: *service-env
+      SERVICE_NAME: track-fusion
+      METRICS_PORT: "9104"
+      CORRELATION_DISTANCE_M: "500"
+      CORRELATION_WINDOW_S: "3"
+    ports:
+      - "19104:9104"
+    depends_on:
+      - radar-sensor
+      - esm-sensor
+      - eo-sensor
+
+  threat-evaluator:
+    <<: *service-base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: threat_evaluator
+    image: opensre-distributed-rca/threat-evaluator
+    container_name: threat-evaluator
+    environment:
+      <<: *service-env
+      SERVICE_NAME: threat-evaluator
+      METRICS_PORT: "9105"
+    ports:
+      - "19105:9105"
+    depends_on:
+      - track-fusion
+
+  command-center:
+    <<: *service-base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: command_center
+    image: opensre-distributed-rca/command-center
+    container_name: command-center
+    environment:
+      <<: *service-env
+      SERVICE_NAME: command-center
+      METRICS_PORT: "9106"
+    ports:
+      - "19106:9106"
+    depends_on:
+      - threat-evaluator
+
+  effector-manager:
+    <<: *service-base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: effector_manager
+    image: opensre-distributed-rca/effector-manager
+    container_name: effector-manager
+    environment:
+      <<: *service-env
+      SERVICE_NAME: effector-manager
+      METRICS_PORT: "9107"
+    ports:
+      - "19107:9107"
+    depends_on:
+      - command-center
+
+  tactical-display:
+    <<: *service-base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: tactical_display
+    image: opensre-distributed-rca/tactical-display
+    container_name: tactical-display
+    environment:
+      <<: *service-env
+      SERVICE_NAME: tactical-display
+      METRICS_PORT: "9108"
+      HTTP_PORT: "8080"
+    ports:
+      - "18080:8080"
+      - "19108:9108"
+    depends_on:
+      - track-fusion
+
+  # ============================================================
+  # Observability stack
+  # ============================================================
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.103.0
+    container_name: cms-otel-collector
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "14317:4317"   # OTLP gRPC
+      - "14318:4318"   # OTLP HTTP
+    networks:
+      - cms
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    container_name: cms-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=24h
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    ports:
+      - "19090:9090"
+    networks:
+      - cms
+
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: cms-loki
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./observability/loki/loki-config.yaml:/etc/loki/config.yaml:ro
+      - loki-data:/loki
+    ports:
+      - "13100:3100"
+    networks:
+      - cms
+
+  tempo:
+    image: grafana/tempo:2.5.0
+    container_name: cms-tempo
+    command: ["-config.file=/etc/tempo/config.yaml"]
+    volumes:
+      - ./observability/tempo/tempo.yaml:/etc/tempo/config.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "13200:3200"   # Tempo HTTP
+      - "19095:9095"   # Tempo gRPC
+    networks:
+      - cms
+
+  grafana:
+    image: grafana/grafana:11.0.0
+    container_name: cms-grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_FEATURE_TOGGLES_ENABLE: alertingSimplifiedRouting
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "13000:3000"
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    networks:
+      - cms
+
+  # ============================================================
+  # OpenSRE + local LLM
+  # ============================================================
+
+  # Ollama runs on the host (systemd service) so it can use the NVIDIA GPU
+  # natively. Snap-installed Docker cannot pass the NVIDIA driver into
+  # containers reliably, so we skip the container path. Reach the host
+  # service from inside the cms network via host.docker.internal.
+  opensre:
+    image: opensre-distributed-rca/opensre-cli:local
+    container_name: cms-opensre
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      GRAFANA_INSTANCE_URL: ${GRAFANA_INSTANCE_URL:-http://grafana:3000}
+      GRAFANA_READ_TOKEN: ${GRAFANA_READ_TOKEN:-local}
+      LOKI_URL: ${LOKI_URL:-http://loki:3100}
+      TEMPO_URL: ${TEMPO_URL:-http://tempo:3200}
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-http://prometheus:9090}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+    networks:
+      - cms
+    depends_on:
+      - grafana
+    profiles: ["sre"]

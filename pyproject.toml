@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opensre-distributed-rca"
+version = "0.1.0"
+description = "Combat Management System simulation used to evaluate OpenSRE on a realistic distributed system"
+requires-python = ">=3.11"
+authors = [{ name = "Mustafa Can Caliskan", email = "mcancaliskan@outlook.com" }]
+license = { text = "Apache-2.0" }
+readme = "README.md"
+
+dependencies = [
+    "cyclonedds>=0.10.5",
+    "pydantic>=2.5",
+    "pydantic-settings>=2.1",
+    "structlog>=24.1",
+    "prometheus-client>=0.20",
+    "opentelemetry-api>=1.24",
+    "opentelemetry-sdk>=1.24",
+    "opentelemetry-exporter-otlp>=1.24",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.1",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.3",
+    "black>=24.0",
+    "mypy>=1.9",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["shared_lib*", "services*"]
+exclude = ["tests*", "scenarios*", "observability*"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RET"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+disallow_any_generics = true
+no_implicit_optional = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "services"]
+addopts = "-q --strict-markers"

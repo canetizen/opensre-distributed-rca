@@ -1,0 +1,4 @@
+[network-partition] disconnecting esm-sensor from opensre-distributed-rca_cms...
+[network-partition] esm-sensor isolated
+[network-partition] expect 'Sensor publish rate dropped to zero' for ESM-2
+[network-partition] differs from sensor-down: container still running, but no samples reach the bus

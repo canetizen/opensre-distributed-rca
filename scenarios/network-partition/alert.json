@@ -1,0 +1,26 @@
+{
+  "title": "[FIRING:1] Sensor scrape target down - esm-sensor (network partition)",
+  "alert_name": "Sensor scrape target down",
+  "pipeline_name": "esm-sensor",
+  "service": "esm-sensor",
+  "severity": "critical",
+  "alert_source": "grafana",
+  "state": "alerting",
+  "externalURL": "http://grafana:3000",
+  "commonLabels": {
+    "alertname": "Sensor scrape target down",
+    "severity": "critical",
+    "instance": "esm-sensor:9102",
+    "job": "cms-services",
+    "pipeline_name": "esm-sensor",
+    "grafana_folder": "CMS",
+    "system": "cms"
+  },
+  "commonAnnotations": {
+    "summary": "Sensor target esm-sensor:9102 is unreachable but the container itself reports running",
+    "scenario": "network-partition",
+    "pipeline_name": "esm-sensor",
+    "source_url": "http://grafana:3000/alerting"
+  },
+  "context": "Combat Management System lab. Distinct from a process crash: the esm-sensor container is still in 'running' state but has been disconnected from the docker network, so Prometheus scrape fails AND DDS discovery on the bridge sees the participant disappear. Other sensors (radar-sensor, eo-sensor) remain healthy. Application logs from esm-sensor stop arriving in Loki because the container's log path also relies on the network. The right remediation is network reconnect, not container restart."
+}

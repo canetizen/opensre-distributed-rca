@@ -1,0 +1,5 @@
+[dds-qos-mismatch] forcing esm-sensor to publish with RELIABLE QoS...
+db7d6e56ef08746ba945d918976c0088016e68efd3c9dc602e264a6ae60890cf
+[dds-qos-mismatch] esm now publishing with mismatched QoS
+[dds-qos-mismatch] expect 'Active tactical tracks dropped unexpectedly' if ESM is the dominant contributor
+[dds-qos-mismatch] CycloneDDS will log INCOMPATIBLE_QOS warnings - check 'docker logs track-fusion'

@@ -1,0 +1,9 @@
+[memory-leak] restoring canonical track-fusion...
+ Container radar-sensor  Running
+ Container esm-sensor  Running
+ Container eo-sensor  Running
+ Container track-fusion  Creating
+ Container track-fusion  Created
+ Container track-fusion  Starting
+ Container track-fusion  Started
+[memory-leak] track-fusion back to clean configuration

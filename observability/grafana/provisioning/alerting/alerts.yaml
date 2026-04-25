@@ -1,0 +1,167 @@
+# Grafana alert rules. Each rule maps directly to one of the chaos scenarios
+# documented in scenarios/<name>/expected_rca.md, so OpenSRE has a clean
+# alert -> investigation surface.
+#
+# Created by: Mustafa Can Caliskan
+# Date: 2026-04-25
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: opensre-distributed-rca
+    folder: CMS
+    interval: 30s
+    rules:
+      - uid: sensor-down
+        title: Sensor scrape target down
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              # `up == 0` is the right signal: rate(... == 0) cannot fire because
+              # the time series disappears when the target stops being scraped.
+              # We use (1 - up) so the result is 1 when the target is down,
+              # which makes Grafana's default "value > 0 fires" semantics work.
+              expr: (1 - up{job="cms-services", instance=~"(radar|esm|eo)-sensor:.+"}) > 0
+              refId: A
+              instant: true
+        for: 30s
+        annotations:
+          summary: "Sensor target {{ $labels.instance }} is unreachable"
+          scenario: sensor-down
+        labels:
+          severity: critical
+
+      - uid: fusion-latency-high
+        title: Track fusion p95 latency above SLO
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              expr: histogram_quantile(0.95, sum(rate(cms_fusion_processing_seconds_bucket[1m])) by (le)) > 0.5
+              refId: A
+              instant: true
+        for: 1m
+        annotations:
+          summary: "Track fusion p95 > 500ms (current {{ $values.A.Value }}s)"
+          scenario: fusion-cpu-starvation
+        labels:
+          severity: critical
+
+      - uid: tactical-tracks-collapsed
+        title: Active tactical tracks dropped unexpectedly
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              # 100 - tracks: fires (value > 0) only when active_tracks < 100;
+              # used because Grafana's default semantics need a positive value.
+              expr: (3 - cms_fusion_active_tracks) > 0
+              refId: A
+              instant: true
+        for: 1m
+        annotations:
+          summary: "Track fusion has fewer than 2 active tracks"
+          scenario: dds-qos-mismatch
+        labels:
+          severity: warning
+
+      - uid: sensor-flood
+        title: Sensor publish rate anomalous (flood)
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              expr: sum by (sensor_id) (rate(cms_sensor_published_total[1m])) > 100
+              refId: A
+              instant: true
+        for: 30s
+        annotations:
+          summary: "Sensor {{ $labels.sensor_id }} publishing at flood rate"
+          scenario: message-flood
+        labels:
+          severity: critical
+
+      - uid: fusion-queue-deep
+        title: Fusion ingest queue is filling up
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              expr: cms_fusion_queue_depth > 1000
+              refId: A
+              instant: true
+        for: 1m
+        annotations:
+          summary: "Track-fusion queue depth {{ $values.A.Value }} (memory pressure?)"
+          scenario: memory-leak
+        labels:
+          severity: warning
+
+      - uid: fusion-contributors-dropped
+        title: Tactical track lost a contributing sensor
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              # Increment of the "removed" counter over the last 2 min. A
+              # contributor leaving a fused track is the canonical early
+              # signal of dds-qos-mismatch (silent transport loss) and any
+              # other case where a sensor stops reaching fusion.
+              expr: sum(increase(cms_fusion_contributors_changed_total{change="removed"}[2m])) > 0
+              refId: A
+              instant: true
+        for: 30s
+        annotations:
+          summary: "A sensor disappeared from one or more tactical tracks (silent DDS / transport loss?)"
+          scenario: dds-qos-mismatch
+        labels:
+          severity: warning
+
+      - uid: fusion-memory-elevated
+        title: Track-fusion memory above safe threshold
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              # Direct RSS check; chaos imposes a 256 MiB cap, so 200 MiB
+              # gives a clear "approaching OOM" warning while still being
+              # well above the canonical idle footprint (~80-100 MiB).
+              expr: cms_fusion_memory_bytes > 200000000
+              refId: A
+              instant: true
+        for: 1m
+        annotations:
+          summary: "track-fusion RSS {{ $values.A.Value }} bytes (memory leak?)"
+          scenario: memory-leak
+        labels:
+          severity: warning

@@ -1,0 +1,40 @@
+# OpenSRE CLI-only image. Bypasses the LangGraph API server (which needs
+# Postgres + Redis) and runs the `opensre` CLI directly. Source is pulled
+# from upstream at build time so the image is self-contained — no local
+# staging step required.
+#
+# Build (defaults to the version this experiment was run against):
+#   docker build -f Dockerfile.opensre -t opensre-distributed-rca/opensre-cli:local .
+#
+# Override repo/ref:
+#   docker build -f Dockerfile.opensre \
+#     --build-arg OPENSRE_REPO=https://github.com/<fork>/opensre.git \
+#     --build-arg OPENSRE_REF=main \
+#     -t opensre-distributed-rca/opensre-cli:local .
+#
+# Created by: Mustafa Can Caliskan
+# Date: 2026-04-25
+
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /opt/opensre
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential curl git ca-certificates jq \
+    && rm -rf /var/lib/apt/lists/*
+
+# Pinned to the version this experiment was reproduced against. Override
+# via --build-arg for a different fork or branch.
+ARG OPENSRE_REPO=https://github.com/Tracer-Cloud/opensre.git
+ARG OPENSRE_REF=v2026.4.25
+
+RUN git clone --depth 1 --branch "${OPENSRE_REF}" "${OPENSRE_REPO}" /opt/opensre
+
+RUN pip install --upgrade pip \
+    && pip install -e .
+
+ENTRYPOINT ["sleep", "infinity"]

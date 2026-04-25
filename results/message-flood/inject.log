@@ -1,0 +1,4 @@
+[message-flood] restarting radar-sensor at 200 Hz...
+41edbdeccf80866d66cfe62a4a28fd0b1e790ac67c96f8e17bd68c0b9e458ee1
+[message-flood] expect 'Sensor publishing at flood rate' within 30s
+[message-flood] watch fusion queue depth: curl -s prometheus:9090/api/v1/query?query=cms_fusion_queue_depth

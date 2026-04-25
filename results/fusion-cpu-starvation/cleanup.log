@@ -1,0 +1,3 @@
+[fusion-cpu-starvation] restoring CPU allocation...
+track-fusion
+[fusion-cpu-starvation] latency should normalise within ~1m

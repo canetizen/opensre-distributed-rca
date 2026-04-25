@@ -1,0 +1,4 @@
+[memory-leak] restarting track-fusion with leak hook + 256MiB limit...
+971e2f8f6d02ac4bbecee3add5261c99a5ed3b0676d0ecd753b9ee4f4a656f6b
+[memory-leak] expect 'Track-fusion queue depth' alert and eventual OOM
+[memory-leak] watch: docker stats track-fusion (memory % climbing)

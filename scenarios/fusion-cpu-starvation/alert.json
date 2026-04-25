@@ -1,0 +1,26 @@
+{
+  "title": "[FIRING:1] Track fusion p95 latency above SLO",
+  "alert_name": "Track fusion p95 latency above SLO",
+  "pipeline_name": "track-fusion",
+  "service": "track-fusion",
+  "severity": "critical",
+  "alert_source": "grafana",
+  "state": "alerting",
+  "externalURL": "http://grafana:3000",
+  "commonLabels": {
+    "alertname": "Track fusion p95 latency above SLO",
+    "severity": "critical",
+    "instance": "track-fusion:9104",
+    "job": "cms-services",
+    "pipeline_name": "track-fusion",
+    "grafana_folder": "CMS",
+    "system": "cms"
+  },
+  "commonAnnotations": {
+    "summary": "Track fusion p95 latency exceeded the 500ms mission-critical SLO",
+    "scenario": "fusion-cpu-starvation",
+    "pipeline_name": "track-fusion",
+    "source_url": "http://grafana:3000/alerting"
+  },
+  "context": "Combat Management System lab. track-fusion subscribes to SourceTrackTopic from three sensors and publishes TacticalTrack at the same combined input rate (~45 msg/s). The Prometheus histogram cms_fusion_processing_seconds_bucket exposes per-correlation processing latency. The mission SLO is p95 < 500ms. Sensors (radar-sensor, esm-sensor, eo-sensor) publish at known steady rates so an upstream rate anomaly is easy to rule out. Loki logs are labelled by service_name, including service_name=track-fusion."
+}

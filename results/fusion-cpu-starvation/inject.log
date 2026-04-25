@@ -1,0 +1,3 @@
+[fusion-cpu-starvation] applying CPU quota to track-fusion...
+track-fusion
+[fusion-cpu-starvation] expect 'Track fusion p95 latency above SLO' within ~1m

@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "integrations": [
+    {
+      "id": "grafana-1",
+      "service": "grafana",
+      "status": "active",
+      "instances": [
+        {
+          "name": "cms-lab",
+          "tags": {"env": "lab"},
+          "credentials": {
+            "endpoint": "http://grafana:3000",
+            "api_key": "anonymous-admin",
+            "loki_datasource_uid": "loki",
+            "tempo_datasource_uid": "tempo"
+          }
+        }
+      ]
+    }
+  ]
+}
